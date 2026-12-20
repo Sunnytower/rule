@@ -167,6 +167,8 @@ rulesets:
       - url: https://ruleset.skk.moe/sing-box/non_ip/download.json
         format: sing-box
         targets: [sing-box]
+        # 上游下载规则仅含通配符和 URL 正则时，sing-box 源会返回空数组。
+        allow_empty: true
 
   media:
     sources:

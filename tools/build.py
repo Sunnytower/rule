@@ -82,6 +82,7 @@ class Source:
     url: str
     source_format: str
     targets: Tuple[str, ...]
+    allow_empty: bool = False
 
 
 @dataclass(frozen=True)
@@ -246,11 +247,17 @@ def load_config(path: Path) -> Tuple[RuleSet, ...]:
             if source_format not in SOURCE_FORMATS:
                 raise BuildError(f"{source_context}: unsupported format {source_format!r}")
 
+            allow_empty = raw_source.get("allow_empty", False)
+            if not isinstance(allow_empty, bool):
+                raise BuildError(f"{source_context}: allow_empty must be a boolean")
+            if allow_empty and source_format != "sing-box":
+                raise BuildError(f"{source_context}: allow_empty requires sing-box format")
+
             targets = parse_targets(raw_source.get("targets"), source_context)
             for target in targets:
                 if target not in target_order:
                     target_order.append(target)
-            sources.append(Source(url.strip(), source_format, targets))
+            sources.append(Source(url.strip(), source_format, targets, allow_empty))
 
         raw_custom = body.get("custom", {})
         if raw_custom is None:
@@ -357,7 +364,9 @@ def parse_surge(text: str, origin: str) -> Tuple[Rule, ...]:
     return tuple(result)
 
 
-def parse_singbox(text: str, origin: str) -> Tuple[Rule, ...]:
+def parse_singbox(
+    text: str, origin: str, *, allow_empty: bool = False
+) -> Tuple[Rule, ...]:
     try:
         document = json.loads(text)
     except json.JSONDecodeError as exc:
@@ -385,8 +394,7 @@ def parse_singbox(text: str, origin: str) -> Tuple[Rule, ...]:
                 values = raw_values
             else:
                 raise BuildError(f"{rule_context}.{field_name}: must be a string or list")
-            if not values:
-                raise BuildError(f"{rule_context}.{field_name}: cannot be empty")
+            # Some exporters include empty arrays for unused match fields.
             for value_index, value in enumerate(values, 1):
                 if not isinstance(value, str) or not value.strip():
                     raise BuildError(
@@ -402,7 +410,9 @@ def parse_singbox(text: str, origin: str) -> Tuple[Rule, ...]:
                 )
 
     if not result:
-        raise BuildError(f"{origin}: no supported rules found")
+        if not allow_empty:
+            raise BuildError(f"{origin}: no supported rules found")
+        print(f"empty sing-box source (allowed): {origin}")
     return tuple(result)
 
 
@@ -470,13 +480,14 @@ def parse_downloads(
     for ruleset in rulesets:
         for source in ruleset.sources:
             key = (source.url, source.source_format)
-            if key in parsed:
+            # Recheck empty results if another ruleset requires the same source.
+            if parsed.get(key):
                 continue
             text = downloaded[source.url]
             if source.source_format == "surge":
                 parsed[key] = parse_surge(text, source.url)
             elif source.source_format == "sing-box":
-                parsed[key] = parse_singbox(text, source.url)
+                parsed[key] = parse_singbox(text, source.url, allow_empty=source.allow_empty)
             elif source.source_format == "mihomo":
                 parsed[key] = parse_mihomo(text, source.url)
             else:
