@@ -3,7 +3,6 @@
   "rules": [
     {
       "domain": [
-        "7h15.rul353t.1s.m4d3.by.sukk4w.skk.moe",
         "acg.tv",
         "b23.tv",
         "url.cn",
@@ -53,7 +52,6 @@
         "setmeup.arubanetworks.com"
       ],
       "domain_suffix": [
-        "7h15.rul353t.1s.m4d3.by.sukk4w.skk.moe",
         "3.cn",
         "6.cn",
         "t.cn",
@@ -1056,14 +1054,14 @@
       ],
       "domain_keyword": [
         "cnki.net",
-        "wanfangdata",
+        "deepdyve",
+        "els-cdn",
+        "elsevier",
         "pkulaw",
-        "westlawchina",
         "readcube",
         "sciencedirect",
-        "elsevier",
-        "deepdyve",
-        "els-cdn"
+        "wanfangdata",
+        "westlawchina"
       ]
     }
   ]
